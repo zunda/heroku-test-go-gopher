@@ -16,6 +16,12 @@ func main() {
 	if port == "" {
 		port = "3000"
 	}
+	log.Println("Listening at port " + port)
+	err := http.ListenAndServe(":"+port, newHandler())
+	log.Fatal(err)
+}
+
+func newHandler() http.Handler {
 	dumpRequest := false
 	if os.Getenv("DUMP_REQUEST") != "" {
 		dumpRequest = true
@@ -93,17 +99,14 @@ func main() {
 			buf := &bytes.Buffer{}
 			size, err := io.Copy(buf, r.Body)
 			if err != nil {
-				w.WriteHeader(503)
-				log.Fatal(err)
-			} else {
-				fmt.Fprintf(w, "Request body was %d bytes\n", size)
+				log.Printf("Reading POST body: %v", err)
+				w.WriteHeader(http.StatusServiceUnavailable)
+				return
 			}
+			fmt.Fprintf(w, "Request body was %d bytes\n", size)
 		default:
 			w.WriteHeader(405)
 		}
 	})
-
-	log.Println("Listening at port " + port)
-	err := http.ListenAndServe(":"+port, h)
-	log.Fatal(err)
+	return h
 }
